@@ -1,0 +1,36 @@
+{% extends 'baza.html' %}
+
+{% block zawartosc %}
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <div class="mb-3">
+            <a href="/profil" class="text-decoration-none small">&larr; Wróć do profilu</a>
+        </div>
+        {% if uzytkownik.rola != 'administrator' %}
+        <div class="alert alert-danger">Brak uprawnień do korzystania z konsoli diagnostycznej.</div>
+        {% else %}
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h5 class="mb-0">Diagnostyka ICMP Ping</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="/panel-it">
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control font-monospace" name="adres_ip" placeholder="127.0.0.1" required>
+                        <button class="btn btn-primary" type="submit">Wykonaj</button>
+                    </div>
+                </form>
+
+                {% if komunikat_bledu %}
+                <div class="alert alert-warning py-1 small font-monospace">{{ komunikat_bledu }}</div>
+                {% endif %}
+
+                {% if wynik_polecenia %}
+                <pre class="bg-black text-light p-3 rounded font-monospace small" style="white-space: pre-wrap;">{{ wynik_polecenia }}</pre>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

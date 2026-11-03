@@ -1,0 +1,29 @@
+{% extends 'baza.html' %}
+
+{% block zawartosc %}
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h5 class="mb-0">Logowanie do portalu</h5>
+            </div>
+            <div class="card-body p-4">
+                {% if blad %}
+                <div class="alert alert-danger py-1 small">{{ blad }}</div>
+                {% endif %}
+                <form method="POST" action="/logowanie">
+                    <div class="mb-3">
+                        <label class="form-label small">Login</label>
+                        <input type="text" name="login" class="form-control" placeholder="np. student" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Haslo</label>
+                        <input type="password" name="haslo" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Zaloguj</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
