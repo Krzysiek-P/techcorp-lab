@@ -1,10 +1,14 @@
 import time
 import subprocess
+import jwt
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session
 from baza import polacz_baze
 
+
 app = Flask(__name__)
 app.secret_key = 'klucz_sesji_techcorp_2025'
+
+KOD_OTP_ADMIN = '739102'
 
 def pobierz_sesje_uzytkownika():
     uzytkownik_id = session.get('uzytkownik_id')
@@ -146,6 +150,20 @@ def kup_produkt(id_produktu):
     session['komunikat_zakupu'] = f"Zakupiono pomyslnie: {produkt['nazwa']}."
     return redirect(url_for('glowna'))
 
+@app.route('/panel-it/weryfikacja-2fa', methods=['POST'])
+def weryfikacja_2fa_it():
+    uzytkownik = pobierz_sesje_uzytkownika()
+    if not uzytkownik or uzytkownik['rola'] != 'administrator':
+        return redirect(url_for('glowna'))
+
+    kod = request.form.get('kod_otp', '').strip()
+    if kod == KOD_OTP_ADMIN:
+        session['it_2fa_zaliczone'] = True
+        return redirect(url_for('panel_it'))
+
+    session['blad_2fa'] = 'Nieprawidlowy kod OTP.'
+    return redirect(url_for('panel_it'))
+
 @app.route('/panel-it', methods=['GET', 'POST'])
 def panel_it():
     uzytkownik = pobierz_sesje_uzytkownika()
@@ -153,7 +171,8 @@ def panel_it():
         return redirect(url_for('logowanie'))
 
     wynik_polecenia = None
-    komunikat_bledu = None
+    komunikat_bledu = session.pop('blad_2fa', None)
+    czy_2fa_zaliczone = session.get('it_2fa_zaliczone', False)
 
     if request.method == 'POST' and uzytkownik['rola'] == 'administrator':
         adres_ip = request.form.get('adres_ip', '').strip()
@@ -182,9 +201,69 @@ def panel_it():
     return render_template(
         'panel_it.html',
         uzytkownik=uzytkownik,
+        czy_2fa_zaliczone=czy_2fa_zaliczone,
         wynik_polecenia=wynik_polecenia,
         komunikat_bledu=komunikat_bledu
     )
+
+KLUCZ_JWT = 'tajny_klucz_firmowy_123'
+
+@app.route('/api-portal', methods=['GET'])
+def api_portal():
+    uzytkownik = pobierz_sesje_uzytkownika()
+    if not uzytkownik:
+        return redirect(url_for('logowanie'))
+    
+    token_jwt = session.get('token_jwt')
+    wynik_api = session.pop('wynik_api', None)
+
+    return render_template('api_portal.html', uzytkownik=uzytkownik, token_jwt=token_jwt, wynik_api=wynik_api)
+
+@app.route('/api-portal/generuj-token', methods=['POST'])
+def generuj_token():
+    uzytkownik = pobierz_sesje_uzytkownika()
+    if not uzytkownik:
+        return redirect(url_for('logowanie'))
+
+    dane_tokenu = {
+        'id': uzytkownik['id'],
+        'login': uzytkownik['login'],
+        'rola': uzytkownik['rola']
+    }
+    
+    token = jwt.encode(dane_tokenu, KLUCZ_JWT, algorithm='HS256')
+    session['token_jwt'] = token
+    return redirect(url_for('api_portal'))
+
+@app.route('/api/raporty', methods=['POST'])
+def api_raporty():
+    uzytkownik = pobierz_sesje_uzytkownika()
+    if not uzytkownik:
+        return redirect(url_for('logowanie'))
+
+    token = session.get('token_jwt')
+    if not token:
+        session['wynik_api'] = 'Blad: Brak tokenu JWT w sesji.'
+        return redirect(url_for('api_portal'))
+
+    try:
+        naglowek = jwt.get_unverified_header(token)
+        algorytm = naglowek.get('alg', 'HS256')
+
+        if algorytm.lower() == 'none':
+            dane = jwt.decode(token, options={"verify_signature": False})
+        else:
+            dane = jwt.decode(token, KLUCZ_JWT, algorithms=['HS256'])
+
+        if dane.get('rola') == 'administrator':
+            session['wynik_api'] = 'SUKCES: Poufne dane placowe zarzadu: [RAPORT FINANSOWY 2025]'
+        else:
+            session['wynik_api'] = 'ODMOWA: Wymagana rola administratora w tokenie JWT.'
+
+    except Exception as blad:
+        session['wynik_api'] = f'Blad weryfikacji tokenu JWT: {blad}'
+
+    return redirect(url_for('api_portal'))
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
