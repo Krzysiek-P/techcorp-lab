@@ -1,0 +1,84 @@
+import sqlite3
+from werkzeug.security import generate_password_hash
+
+
+def stworz_baze():
+    db = sqlite3.connect('baza.db')
+    kursor = db.cursor()
+
+    for tabela in ['uzytkownicy', 'produkty', 'zamowienia', 'proby_2fa', 'postep_zadan']:
+        kursor.execute(f'DROP TABLE IF EXISTS {tabela}')
+
+    kursor.execute('''
+        CREATE TABLE uzytkownicy (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            login TEXT UNIQUE NOT NULL,
+            haslo TEXT NOT NULL,
+            email TEXT NOT NULL,
+            rola TEXT NOT NULL DEFAULT 'uzytkownik',
+            opis TEXT NOT NULL DEFAULT '',
+            saldo REAL NOT NULL DEFAULT 50,
+            saldo_poczatkowe REAL NOT NULL DEFAULT 50
+        )
+    ''')
+
+    kursor.execute('''
+        CREATE TABLE produkty (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nazwa TEXT NOT NULL,
+            cena REAL NOT NULL,
+            opis TEXT NOT NULL
+        )
+    ''')
+
+    kursor.execute('''
+        CREATE TABLE zamowienia (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            uzytkownik_id INTEGER NOT NULL,
+            produkt_id INTEGER NOT NULL,
+            kwota REAL NOT NULL,
+            status TEXT NOT NULL DEFAULT 'zrealizowane',
+            data_zamowienia TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    kursor.execute('''
+        CREATE TABLE proby_2fa (
+            uzytkownik_id INTEGER PRIMARY KEY,
+            liczba_nieudanych INTEGER NOT NULL DEFAULT 0,
+            zablokowane_do REAL
+        )
+    ''')
+
+    kursor.execute('''
+        CREATE TABLE postep_zadan (
+            zadanie TEXT PRIMARY KEY,
+            rozwiazane INTEGER NOT NULL DEFAULT 0,
+            data_rozwiazania TEXT
+        )
+    ''')
+
+    kursor.execute(
+        'INSERT INTO uzytkownicy (login, haslo, email, rola, opis, saldo, saldo_poczatkowe) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        ('student', generate_password_hash('student123'), 'student@firma.local',
+         'uzytkownik', 'Inżynier oprogramowania', 100.0, 100.0)
+    )
+    kursor.execute(
+        'INSERT INTO uzytkownicy (login, haslo, email, rola, opis, saldo, saldo_poczatkowe) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        ('administrator', generate_password_hash('BardzoTajneHaslo2025!'), 'admin@firma.local',
+         'administrator', 'Administrator główny', 9999.0, 9999.0)
+    )
+
+    kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Kubek firmowy', 30.0, 'Ceramiczny kubek termiczny z logo firmy')")
+    kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Koszulka techniczna', 45.0, 'Bawełniana koszulka pracownicza')")
+    kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Bilet na konferencję IT', 500.0, 'Przepustka na coroczną konferencję branżową')")
+
+    for zadanie in ['A01', 'A02', 'A05', 'A07', 'A10']:
+        kursor.execute('INSERT INTO postep_zadan (zadanie, rozwiazane) VALUES (?, 0)', (zadanie,))
+
+    db.commit()
+    db.close()
+
+
+if __name__ == '__main__':
+    stworz_baze()

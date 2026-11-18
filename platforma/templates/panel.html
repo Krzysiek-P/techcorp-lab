@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Platforma edukacyjna — OWASP Top 10:2025</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .karty-zadan { column-count: 2; column-gap: 1rem; }
+        .karta-zadanie { break-inside: avoid; margin-bottom: 1rem; }
+        @media (max-width: 767px) { .karty-zadan { column-count: 1; } }
+        .stopka { font-size: .72rem; color: #c3c9d0; letter-spacing: .02em; }
+    </style>
+</head>
+<body class="bg-light d-flex flex-column min-vh-100">
+<nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container">
+        <span class="navbar-brand">Platforma edukacyjna — OWASP Top 10:2025</span>
+    </div>
+</nav>
+
+<div class="container pb-5">
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h4 class="mb-1">Zadanie: portal pracowniczy TechCorp</h4>
+                    <p class="text-muted small mb-1">Jedna aplikacja zawierająca pięć podatności z OWASP Top 10:2025.</p>
+                    <p class="small mb-0">Konto startowe: <code>student</code> / <code>student123</code></p>
+                </div>
+                <div class="text-end">
+                    <span id="status" class="badge bg-secondary fs-6">sprawdzanie…</span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4 flex-wrap">
+                <form method="POST" action="/uruchom">
+                    <button id="btnUruchom" class="btn btn-success">Uruchom zadanie</button>
+                </form>
+                <form method="POST" action="/reset">
+                    <button id="btnReset" class="btn btn-outline-warning">Reset</button>
+                </form>
+                <form method="POST" action="/zatrzymaj">
+                    <button id="btnZatrzymaj" class="btn btn-outline-danger">Zatrzymaj</button>
+                </form>
+                <a id="linkZadania" class="btn btn-primary ms-auto" href="{{ url_zadania }}" target="_blank">Otwórz zadanie &rarr;</a>
+            </div>
+
+            {% if not obraz %}
+            <div class="alert alert-info small mt-3 mb-0">
+                Obraz kontenera nie został jeszcze zbudowany — pierwsze „Uruchom zadanie" zbuduje go automatycznie (może chwilę potrwać).
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Postęp rozwiązywania</h5>
+        <span id="postepTekst" class="text-muted">–</span>
+    </div>
+    <div class="progress mb-4" style="height: 10px;">
+        <div id="postepPasek" class="progress-bar bg-success" style="width: 0%"></div>
+    </div>
+
+    <div class="karty-zadan">
+        {% for zadanie in zadania %}
+        <div class="karta-zadanie">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <span class="badge bg-dark me-2">{{ zadanie.kod }}</span>
+                            <strong>{{ zadanie.nazwa }}</strong>
+                            <div id="cwe-{{ zadanie.kod }}" class="text-muted small font-monospace mt-1" style="display: none;">{{ zadanie.cwe }}</div>
+                        </div>
+                        <span id="stan-{{ zadanie.kod }}" class="badge bg-secondary">–</span>
+                    </div>
+
+                    <p class="small mb-2 mt-2">{{ zadanie.cel }}</p>
+
+                    <ol id="hints-{{ zadanie.kod }}" class="small ps-3 text-muted mb-2">
+                        {% for podpowiedz in zadanie.podpowiedzi %}
+                        <li class="podpowiedz mb-1" style="display: none;">{{ podpowiedz }}</li>
+                        {% endfor %}
+                    </ol>
+                    <button type="button" class="btn btn-outline-secondary btn-sm pokaz-podpowiedz" data-kod="{{ zadanie.kod }}">Pokaż podpowiedź</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm ms-2 ukryj-podpowiedz" data-kod="{{ zadanie.kod }}" style="display: none;">Ukryj podpowiedzi</button>
+
+                    <div id="mit-{{ zadanie.kod }}" class="alert alert-success small mt-2 mb-0" style="display: none;">
+                        <strong>Mitygacja ({{ zadanie.cwe }})</strong>
+                        <div class="mt-1"><span class="text-muted">Gdzie jest luka:</span> {{ zadanie.mit_lokalizacja }}</div>
+                        <div class="mt-1"><span class="text-muted">Jak naprawić:</span> {{ zadanie.mit_naprawa }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<footer class="stopka text-center mt-auto py-3">
+    Projekt zrealizowany przez Krzysztofa Pawlaczka
+</footer>
+
+<script>
+const KODY = [{% for z in zadania %}'{{ z.kod }}'{% if not loop.last %}, {% endif %}{% endfor %}];
+
+function ustawBadge(element, tekst, klasa) {
+    element.className = 'badge ' + klasa;
+    element.textContent = tekst;
+}
+
+document.querySelectorAll('.pokaz-podpowiedz').forEach(przycisk => {
+    const kod = przycisk.dataset.kod;
+    const lista = document.getElementById('hints-' + kod);
+    const ukryj = document.querySelector('.ukryj-podpowiedz[data-kod="' + kod + '"]');
+    const pozycje = [...lista.querySelectorAll('li.podpowiedz')];
+
+    przycisk.addEventListener('click', () => {
+        const nastepna = pozycje.find(li => li.style.display === 'none');
+        if (nastepna) nastepna.style.display = '';
+        const pokazane = pozycje.filter(li => li.style.display !== 'none').length;
+        ukryj.style.display = '';
+        if (pokazane >= pozycje.length) {
+            przycisk.style.display = 'none';
+        } else {
+            przycisk.textContent = `Pokaż kolejną podpowiedź (${pokazane}/${pozycje.length})`;
+        }
+    });
+
+    ukryj.addEventListener('click', () => {
+        pozycje.forEach(li => li.style.display = 'none');
+        przycisk.textContent = 'Pokaż podpowiedź';
+        przycisk.style.display = '';
+        ukryj.style.display = 'none';
+    });
+});
+
+async function odswiez() {
+    let dane;
+    try {
+        dane = await (await fetch('/api/stan')).json();
+    } catch (e) {
+        return;
+    }
+
+    const status = document.getElementById('status');
+    const link = document.getElementById('linkZadania');
+    if (dane.dziala) {
+        ustawBadge(status, 'kontener działa', 'bg-success fs-6');
+        link.classList.remove('disabled');
+    } else {
+        ustawBadge(status, 'zatrzymany', 'bg-secondary fs-6');
+        link.classList.add('disabled');
+    }
+
+    const mapa = {};
+    if (dane.stan) {
+        dane.stan.zadania.forEach(z => mapa[z.zadanie] = z.rozwiazane);
+    }
+    let rozwiazane = 0;
+    KODY.forEach(kod => {
+        const el = document.getElementById('stan-' + kod);
+        const mit = document.getElementById('mit-' + kod);
+        const cwe = document.getElementById('cwe-' + kod);
+        if (mapa[kod]) {
+            ustawBadge(el, 'rozwiązane', 'bg-success');
+            mit.style.display = '';
+            cwe.style.display = '';
+            rozwiazane++;
+        } else {
+            mit.style.display = 'none';
+            cwe.style.display = 'none';
+            if (dane.dziala) {
+                ustawBadge(el, 'nierozwiązane', 'bg-secondary');
+            } else {
+                ustawBadge(el, '–', 'bg-light text-muted');
+            }
+        }
+    });
+
+    document.getElementById('postepTekst').textContent = rozwiazane + ' / ' + KODY.length;
+    document.getElementById('postepPasek').style.width = (rozwiazane / KODY.length * 100) + '%';
+}
+
+odswiez();
+setInterval(odswiez, 2500);
+</script>
+</body>
+</html>
