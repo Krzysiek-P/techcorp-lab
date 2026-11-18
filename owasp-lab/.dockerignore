@@ -1,0 +1,7 @@
+baza.db
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.git/
+CLAUDE.md

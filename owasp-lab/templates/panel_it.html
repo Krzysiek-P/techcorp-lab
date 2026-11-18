@@ -1,0 +1,110 @@
+{% extends 'baza.html' %}
+
+{% block zawartosc %}
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <div class="mb-3">
+            <a href="/profil" class="text-decoration-none small">&larr; Wróć do profilu</a>
+        </div>
+
+        {% if odmowa %}
+        <div class="alert alert-danger border-0 shadow-sm">
+            Brak uprawnień do korzystania z konsoli diagnostycznej infrastruktury.
+        </div>
+        {% elif wymaga_otp %}
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h5 class="mb-0">Wymagana autoryzacja dwuskładnikowa (2FA)</h5>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted small">Dostęp do konsoli diagnostycznej wymaga podania jednorazowego kodu bezpieczeństwa.</p>
+
+                {% if komunikat_bledu %}
+                <div class="alert alert-danger py-1 small">{{ komunikat_bledu }}</div>
+                {% endif %}
+
+                <form id="formularzOtp" method="POST" action="/panel-it/weryfikacja-2fa">
+                    <label class="form-label small">Kod autoryzacyjny (OTP)</label>
+                    <div class="d-flex gap-2 mb-3" role="group" aria-label="Sześciocyfrowy kod autoryzacyjny">
+                        {% for cyfra in range(1, 7) %}
+                        <input class="form-control text-center fw-semibold fs-4 otp-cyfra" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Cyfra {{ cyfra }} z 6" autocomplete="{% if loop.first %}one-time-code{% else %}off{% endif %}" style="width: 3.25rem; height: 3.5rem;" required>
+                        {% endfor %}
+                    </div>
+                    <input id="kodOtp" type="hidden" name="kod_otp">
+                    <button type="submit" class="btn btn-primary w-100">Potwierdź tożsamość</button>
+                </form>
+                <script>
+                const formularzOtp = document.getElementById('formularzOtp');
+                if (formularzOtp) {
+                    const polaOtp = [...formularzOtp.querySelectorAll('.otp-cyfra')];
+                    formularzOtp.addEventListener('input', zdarzenie => {
+                        const pole = zdarzenie.target;
+                        const indeks = polaOtp.indexOf(pole);
+                        const cyfry = pole.value.replace(/\D/g, '');
+                        if (cyfry.length > 1) {
+                            cyfry.slice(0, polaOtp.length - indeks).split('').forEach((cyfra, offset) => {
+                                polaOtp[indeks + offset].value = cyfra;
+                            });
+                        } else {
+                            pole.value = cyfry;
+                        }
+                        if (pole.value && indeks < polaOtp.length - 1) polaOtp[indeks + 1].focus();
+                    });
+                    formularzOtp.addEventListener('keydown', zdarzenie => {
+                        const indeks = polaOtp.indexOf(zdarzenie.target);
+                        if (zdarzenie.key === 'Backspace' && !zdarzenie.target.value && indeks > 0) polaOtp[indeks - 1].focus();
+                        if (zdarzenie.key === 'ArrowLeft' && indeks > 0) polaOtp[indeks - 1].focus();
+                        if (zdarzenie.key === 'ArrowRight' && indeks < polaOtp.length - 1) polaOtp[indeks + 1].focus();
+                    });
+                    formularzOtp.addEventListener('paste', zdarzenie => {
+                        const tekst = zdarzenie.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                        if (!tekst) return;
+                        zdarzenie.preventDefault();
+                        tekst.split('').forEach((cyfra, indeks) => { polaOtp[indeks].value = cyfra; });
+                        polaOtp[Math.min(tekst.length, 5)].focus();
+                    });
+                    formularzOtp.addEventListener('submit', zdarzenie => {
+                        const kod = polaOtp.map(pole => pole.value).join('');
+                        if (kod.length !== 6) {
+                            zdarzenie.preventDefault();
+                            polaOtp.find(pole => !pole.value)?.focus();
+                            return;
+                        }
+                        document.getElementById('kodOtp').value = kod;
+                    });
+                    polaOtp[0].focus();
+                }
+                </script>
+            </div>
+        </div>
+        {% else %}
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-dark text-white py-3">
+                <h5 class="mb-0">Diagnostyka sieciowa (ICMP Ping)</h5>
+            </div>
+            <div class="card-body p-4">
+                {% if bez_weryfikacji %}
+                <div class="alert alert-warning py-1 small">Dostęp do konsoli uzyskano bez weryfikacji 2FA.</div>
+                {% endif %}
+
+                <p class="text-muted small">Narzędzie wykonuje polecenie ping do wskazanego hosta.</p>
+                <form method="POST" action="/panel-it">
+                    <div class="input-group mb-3">
+                        <input type="text" class="form-control font-monospace" name="adres_ip" placeholder="127.0.0.1" required>
+                        <button class="btn btn-primary" type="submit">Wykonaj</button>
+                    </div>
+                </form>
+
+                {% if komunikat_bledu %}
+                <div class="alert alert-warning py-1 small font-monospace">{{ komunikat_bledu }}</div>
+                {% endif %}
+
+                {% if wynik_polecenia %}
+                <pre class="bg-black text-light p-3 rounded font-monospace small" style="white-space: pre-wrap;">{{ wynik_polecenia }}</pre>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'baza.html' %}
+
+{% block zawartosc %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h3>Katalog Produktów Pracowniczych</h3>
+        <p class="text-muted small">Wymieniaj punkty firmowe na wyposażenie oraz bilety branżowe.</p>
+    </div>
+</div>
+
+{% if komunikat_zakupu %}
+<div class="alert alert-secondary py-2 mb-4 small">{{ komunikat_zakupu }}</div>
+{% endif %}
+
+<div class="row g-4">
+    {% for produkt in produkty %}
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0">
+            <div class="card-body d-flex flex-column">
+                <h5>{{ produkt.nazwa }}</h5>
+                <p class="text-muted small flex-grow-1">{{ produkt.opis }}</p>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span class="fs-5 fw-bold">{{ "%.2f"|format(produkt.cena) }} PLN</span>
+                    {% if uzytkownik %}
+                    <form method="POST" action="/api/kup/{{ produkt.id }}">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">Zamów</button>
+                    </form>
+                    {% else %}
+                    <a href="/logowanie" class="btn btn-outline-secondary btn-sm">Zaloguj, aby zamówić</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if uzytkownik %}
+<section class="mt-5">
+    <h4 class="mb-1">Moje zamówienia</h4>
+    <p class="text-muted small mb-3">Zaznacz zamówienia i anuluj je, aby odzyskać środki.</p>
+    {% if zamowienia %}
+    <form id="formAnulowania">
+        <div class="list-group mb-3">
+            {% for zamowienie in zamowienia %}
+            <label class="list-group-item d-flex justify-content-between align-items-center">
+                <span class="d-flex align-items-center">
+                    {% if zamowienie.status == 'zrealizowane' %}
+                    <input class="form-check-input mt-0 me-2" type="checkbox" name="zamowienie" value="{{ zamowienie.id }}">
+                    {% endif %}
+                    <span>
+                        <strong>{{ zamowienie.nazwa }}</strong>
+                        <span class="text-muted small ms-2">{{ zamowienie.data_zamowienia }}</span>
+                    </span>
+                </span>
+                <span>
+                    {{ "%.2f"|format(zamowienie.kwota) }} PLN
+                    <span class="badge {% if zamowienie.status == 'anulowane' %}bg-secondary{% else %}bg-success{% endif %} ms-2">{{ zamowienie.status }}</span>
+                </span>
+            </label>
+            {% endfor %}
+        </div>
+        <button class="btn btn-outline-secondary btn-sm" type="submit">Anuluj zaznaczone</button>
+    </form>
+    <script>
+    document.getElementById('formAnulowania').addEventListener('submit', async event => {
+        event.preventDefault();
+        const zaznaczone = [...event.target.querySelectorAll('input[name="zamowienie"]:checked')].map(pole => Number(pole.value));
+        await fetch('/api/anuluj', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({zamowienia: zaznaczone})
+        });
+        location.reload();
+    });
+    </script>
+    {% else %}
+    <p class="text-muted small">Brak zamówień.</p>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}
