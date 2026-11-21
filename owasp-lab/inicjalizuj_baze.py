@@ -65,7 +65,7 @@ def stworz_baze():
     )
     kursor.execute(
         'INSERT INTO uzytkownicy (login, haslo, email, rola, opis, saldo, saldo_poczatkowe) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        ('administrator', generate_password_hash('BardzoTajneHaslo2025!'), 'admin@firma.local',
+        ('administrator', generate_password_hash('0VY8(f@dVpTX'), 'admin@firma.local',
          'administrator', 'Administrator główny', 9999.0, 9999.0)
     )
 

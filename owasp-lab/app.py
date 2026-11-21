@@ -1,6 +1,7 @@
 import os
 import time
 import secrets
+import sqlite3
 import subprocess
 import jwt
 from datetime import datetime, timezone
@@ -110,20 +111,24 @@ def aktualizuj_profil():
 
     dane = request.get_json(silent=True) or {}
     db = polacz_baze()
-    kolumny = {kolumna['name'] for kolumna in db.execute("PRAGMA table_info(uzytkownicy)")}
-    chronione = {'id', 'saldo', 'saldo_poczatkowe'}
-    zmiany = {klucz: wartosc for klucz, wartosc in dane.items() if klucz in kolumny and klucz not in chronione}
+    try:
+        kolumny = {kolumna['name'] for kolumna in db.execute("PRAGMA table_info(uzytkownicy)")}
+        chronione = {'id', 'saldo', 'saldo_poczatkowe'}
+        zmiany = {klucz: wartosc for klucz, wartosc in dane.items() if klucz in kolumny and klucz not in chronione}
 
-    if zmiany:
-        przypisania = ', '.join(f"{klucz} = ?" for klucz in zmiany)
-        db.execute(
-            f"UPDATE uzytkownicy SET {przypisania} WHERE id = ?",
-            (*zmiany.values(), uzytkownik['id'])
-        )
-        db.commit()
+        if zmiany:
+            przypisania = ', '.join(f"{klucz} = ?" for klucz in zmiany)
+            db.execute(
+                f"UPDATE uzytkownicy SET {przypisania} WHERE id = ?",
+                (*zmiany.values(), uzytkownik['id'])
+            )
+            db.commit()
 
-    nowa_rola = db.execute("SELECT rola FROM uzytkownicy WHERE id = ?", (uzytkownik['id'],)).fetchone()['rola']
-    db.close()
+        nowa_rola = db.execute("SELECT rola FROM uzytkownicy WHERE id = ?", (uzytkownik['id'],)).fetchone()['rola']
+    except sqlite3.IntegrityError:
+        return jsonify({'status': 'blad', 'wiadomosc': 'Nie udało się zapisać profilu.'}), 400
+    finally:
+        db.close()
 
     if uzytkownik['rola'] != 'administrator' and nowa_rola == 'administrator':
         oznacz_zadanie('A01')
