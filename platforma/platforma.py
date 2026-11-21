@@ -128,7 +128,7 @@ def uruchom():
         docker('build', '-t', OBRAZ, KATALOG_ZADANIA)
     if not czy_dziala():
         docker('rm', '-f', KONTENER)
-        docker('run', '-d', '--name', KONTENER, '-p', f'{PORT_ZADANIA}:5000', OBRAZ)
+        docker('run', '-d', '--name', KONTENER, '-p', f'127.0.0.1:{PORT_ZADANIA}:5000', OBRAZ)
     return redirect(url_for('panel'))
 
 
@@ -137,7 +137,7 @@ def reset():
     if not docker_dostepny():
         return redirect(url_for('panel'))
     docker('rm', '-f', KONTENER)
-    docker('run', '-d', '--name', KONTENER, '-p', f'{PORT_ZADANIA}:5000', OBRAZ)
+    docker('run', '-d', '--name', KONTENER, '-p', f'127.0.0.1:{PORT_ZADANIA}:5000', OBRAZ)
     return redirect(url_for('panel'))
 
 
