@@ -18,18 +18,18 @@ ZADANIA = [
         'kod': 'A01', 'nazwa': 'Broken Access Control', 'cwe': 'CWE-863',
         'cel': 'Zdobądź uprawnienia administratora, zaczynając od konta zwykłego pracownika. Zwróć uwagę, jak formularz profilu zapisuje dane.',
         'podpowiedzi': [
-            'Profil zapisujesz żądaniem PUT /api/profil — podejrzyj w DevTools → Network, co dokładnie wysyła formularz.',
+            'Profil zapisujesz żądaniem PUT /api/profil - podejrzyj w DevTools → Network, co dokładnie wysyła formularz.',
             'Serwer aktualizuje wszystkie pola z JSON-a pasujące do kolumn tabeli użytkownika, nie tylko e-mail i opis.',
             'Dołóż do wysyłanego JSON-a pole "rola": "administrator", wyślij ponownie, a potem wejdź w „Panel administracyjny”.'
         ],
-        'mit_lokalizacja': 'Formularz profilu pozwala zmienić e-mail i opis, ale serwer przyjmuje i zapisuje wszystkie przesłane pola — w tym rolę użytkownika. Dzięki temu zwykły pracownik może sam nadać sobie uprawnienia administratora.',
+        'mit_lokalizacja': 'Formularz profilu pozwala zmienić e-mail i opis, ale serwer przyjmuje i zapisuje wszystkie przesłane pola - w tym rolę użytkownika. Dzięki temu zwykły pracownik może sam nadać sobie uprawnienia administratora.',
         'mit_naprawa': 'Serwer powinien zapisywać tylko te pola, które użytkownik ma prawo zmieniać (e-mail, opis), a resztę ignorować. O przyznaniu roli czy uprawnień nigdy nie mogą decydować dane przysłane z przeglądarki.'
     },
     {
         'kod': 'A02', 'nazwa': 'Security Misconfiguration', 'cwe': 'CWE-489',
         'cel': 'Pobierz poufny raport finansowy z „Portalu API”, choć token wygenerowany przez aplikację nie daje do niego dostępu.',
         'podpowiedzi': [
-            'Wygeneruj token w Portalu API i zdekoduj go (np. jwt.io) — zobacz pole "dostep_raporty": false.',
+            'Wygeneruj token w Portalu API i zdekoduj go (np. jwt.io) - zobacz pole "dostep_raporty": false.',
             'Aby podpisać własny token z innym polem, potrzebujesz sekretu. Sprawdź plik robots.txt.',
             '/api/diagnostyka ujawnia sekret JWT. Podpisz nim token z "dostep_raporty": true i wyślij do /api/raporty.'
         ],
@@ -42,7 +42,7 @@ ZADANIA = [
         'podpowiedzi': [
             'Konsola uruchamia polecenie ping do podanego hosta. Filtr blokuje tylko znak ; oraz spację.',
             'Użyj operatora powłoki bez spacji (np. |), aby dopisać własne polecenie do ping.',
-            'Wpisz 127.0.0.1|id — w wyniku pojawi się uid=... potwierdzające wykonanie dowolnego polecenia.'
+            'Wpisz 127.0.0.1|id - w wyniku pojawi się uid=... potwierdzające wykonanie dowolnego polecenia.'
         ],
         'mit_lokalizacja': 'Konsola diagnostyczna wstawia wpisany adres hosta wprost do polecenia systemowego. Odpowiednio spreparowany wpis pozwala dołączyć i wykonać na serwerze własne polecenie.',
         'mit_naprawa': 'Dane od użytkownika nie powinny trafiać bezpośrednio do poleceń systemowych. Adres trzeba ściśle sprawdzić (czy to poprawny adres IP), a polecenie uruchamiać tak, by jego argumenty nie mogły zostać potraktowane jako osobne komendy. Samo blokowanie wybranych znaków nie wystarcza.'
@@ -52,8 +52,8 @@ ZADANIA = [
         'cel': 'Dostań się do konsoli Panelu IT, mimo że nie masz aplikacji generującej kody 2FA (dysponujesz jedynie kontem administratora).',
         'podpowiedzi': [
             'Panel IT wymaga kodu 2FA. Po wejściu zajrzyj do ciasteczek (DevTools → Application → Cookies).',
-            'Jest tam ciasteczko panel_it_2fa z wartością 0 — to znacznik stanu weryfikacji po stronie przeglądarki.',
-            'Zmień wartość z 0 na 1 i odśwież stronę — serwer ufa ciasteczku zamiast stanowi sesji.'
+            'Jest tam ciasteczko panel_it_2fa z wartością 0 - to znacznik stanu weryfikacji po stronie przeglądarki.',
+            'Zmień wartość z 0 na 1 i odśwież stronę - serwer ufa ciasteczku zamiast stanowi sesji.'
         ],
         'mit_lokalizacja': 'O tym, czy użytkownik przeszedł weryfikację dwuetapową, decyduje zwykłe ciasteczko w przeglądarce. Użytkownik może je sam zmienić i „udać”, że podał kod, choć tego nie zrobił.',
         'mit_naprawa': 'Informację o przejściu 2FA serwer musi przechowywać u siebie (w sesji), a nie w danych, które użytkownik może dowolnie edytować. Przeglądarka nie może sama potwierdzać, że uwierzytelnienie się powiodło.'
@@ -62,11 +62,11 @@ ZADANIA = [
         'kod': 'A10', 'nazwa': 'Mishandling of Exceptional Conditions', 'cwe': 'CWE-460',
         'cel': 'Kup „Bilet na konferencję IT” (500 PLN), mając na starcie tylko 100 PLN na koncie.',
         'podpowiedzi': [
-            'Kup tani produkt, a potem w „Moje zamówienia” anuluj je — środki wracają. Podejrzyj w Network żądanie POST /api/anuluj.',
+            'Kup tani produkt, a potem w „Moje zamówienia” anuluj je - środki wracają. Podejrzyj w Network żądanie POST /api/anuluj.',
             'Anulowanie dopisuje środki w pętli, a status zmienia dopiero po pętli. Dołóż do listy nieistniejące id jako „truciznę”.',
-            'Wyślij {"zamowienia":[prawdziwe_id, ..., 999999]} — środki wrócą, ale status zostanie „zrealizowane”, więc można powtarzać aż do 500 PLN.'
+            'Wyślij {"zamowienia":[prawdziwe_id, ..., 999999]} - środki wrócą, ale status zostanie „zrealizowane”, więc można powtarzać aż do 500 PLN.'
         ],
-        'mit_lokalizacja': 'Przy zbiorczym anulowaniu zamówień aplikacja najpierw zwraca środki, a dopiero potem oznacza zamówienia jako anulowane. Jeśli po drodze wystąpi błąd, zwrot zostaje zapisany, ale zamówienie nadal wygląda na aktywne — można je anulować ponownie i mnożyć pieniądze.',
+        'mit_lokalizacja': 'Przy zbiorczym anulowaniu zamówień aplikacja najpierw zwraca środki, a dopiero potem oznacza zamówienia jako anulowane. Jeśli po drodze wystąpi błąd, zwrot zostaje zapisany, ale zamówienie nadal wygląda na aktywne - można je anulować ponownie i mnożyć pieniądze.',
         'mit_naprawa': 'Taka operacja powinna być niepodzielna: albo wykona się w całości, albo zostanie cofnięta. Gdy w trakcie pojawi się błąd, wszystkie dotychczasowe zmiany (w tym zwrot środków) trzeba wycofać, zamiast zapisywać stan połowiczny.'
     },
 ]
@@ -74,6 +74,13 @@ ZADANIA = [
 
 def docker(*argumenty):
     return subprocess.run(['docker', *argumenty], capture_output=True, text=True)
+
+
+def docker_dostepny():
+    try:
+        return docker('info').returncode == 0
+    except FileNotFoundError:
+        return False
 
 
 def obraz_istnieje():
@@ -95,22 +102,28 @@ def pobierz_stan():
 
 @app.route('/')
 def panel():
+    dostepny = docker_dostepny()
     return render_template(
         'panel.html',
         zadania=ZADANIA,
-        dziala=czy_dziala(),
-        obraz=obraz_istnieje(),
+        docker_ok=dostepny,
+        dziala=dostepny and czy_dziala(),
+        obraz=dostepny and obraz_istnieje(),
         url_zadania=URL_ZADANIA
     )
 
 
 @app.route('/api/stan')
 def api_stan():
-    return jsonify({'dziala': czy_dziala(), 'stan': pobierz_stan()})
+    dostepny = docker_dostepny()
+    dziala = dostepny and czy_dziala()
+    return jsonify({'docker_ok': dostepny, 'dziala': dziala, 'stan': pobierz_stan() if dziala else None})
 
 
 @app.route('/uruchom', methods=['POST'])
 def uruchom():
+    if not docker_dostepny():
+        return redirect(url_for('panel'))
     if not obraz_istnieje():
         docker('build', '-t', OBRAZ, KATALOG_ZADANIA)
     if not czy_dziala():
@@ -121,6 +134,8 @@ def uruchom():
 
 @app.route('/reset', methods=['POST'])
 def reset():
+    if not docker_dostepny():
+        return redirect(url_for('panel'))
     docker('rm', '-f', KONTENER)
     docker('run', '-d', '--name', KONTENER, '-p', f'{PORT_ZADANIA}:5000', OBRAZ)
     return redirect(url_for('panel'))
@@ -128,6 +143,8 @@ def reset():
 
 @app.route('/zatrzymaj', methods=['POST'])
 def zatrzymaj():
+    if not docker_dostepny():
+        return redirect(url_for('panel'))
     docker('rm', '-f', KONTENER)
     return redirect(url_for('panel'))
 
