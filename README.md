@@ -19,8 +19,8 @@ Projekt składa się z dwóch części:
 
 1. Pobierz kod:
    ```
-   git clone <adres-repozytorium>
-   cd <katalog-repozytorium>
+   git clone https://github.com/Krzysiek-P/owasp-lab
+   cd owasp-lab
    ```
 
 2. Zainstaluj zależność launchera:
