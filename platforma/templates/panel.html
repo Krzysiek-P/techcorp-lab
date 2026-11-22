@@ -75,7 +75,7 @@
                         <div>
                             <span class="badge bg-dark me-2">{{ zadanie.kod }}</span>
                             <strong>{{ zadanie.nazwa }}</strong>
-                            <div id="cwe-{{ zadanie.kod }}" class="text-muted small font-monospace mt-1" style="display: none;">{{ zadanie.cwe }}</div>
+                            <div id="cwe-{{ zadanie.kod }}" class="text-muted small font-monospace mt-1" style="display: none;">{{ zadanie.cwe | join(', ') }}</div>
                         </div>
                         <span id="stan-{{ zadanie.kod }}" class="badge bg-secondary">-</span>
                     </div>
@@ -87,13 +87,10 @@
                         <li class="podpowiedz mb-1" style="display: none;">{{ podpowiedz }}</li>
                         {% endfor %}
                     </ol>
-                    <button type="button" class="btn btn-outline-secondary btn-sm pokaz-podpowiedz" data-kod="{{ zadanie.kod }}">Pokaż podpowiedź</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm ms-2 ukryj-podpowiedz" data-kod="{{ zadanie.kod }}" style="display: none;">Ukryj podpowiedzi</button>
-
-                    <div id="mit-{{ zadanie.kod }}" class="alert alert-success small mt-2 mb-0" style="display: none;">
-                        <strong>Mitygacja ({{ zadanie.cwe }})</strong>
-                        <div class="mt-1"><span class="text-muted">Gdzie jest luka:</span> {{ zadanie.mit_lokalizacja }}</div>
-                        <div class="mt-1"><span class="text-muted">Jak naprawić:</span> {{ zadanie.mit_naprawa }}</div>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm pokaz-podpowiedz" data-kod="{{ zadanie.kod }}">Pokaż podpowiedź</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm ukryj-podpowiedz" data-kod="{{ zadanie.kod }}" style="display: none;">Ukryj podpowiedzi</button>
+                        <a id="wyjasnienie-{{ zadanie.kod }}" href="/wyjasnienie/{{ zadanie.kod }}" class="btn btn-success btn-sm" style="display: none;">Zobacz wyjaśnienie &rarr;</a>
                     </div>
                 </div>
             </div>
@@ -168,15 +165,15 @@ async function odswiez() {
     let rozwiazane = 0;
     KODY.forEach(kod => {
         const el = document.getElementById('stan-' + kod);
-        const mit = document.getElementById('mit-' + kod);
+        const wyj = document.getElementById('wyjasnienie-' + kod);
         const cwe = document.getElementById('cwe-' + kod);
         if (mapa[kod]) {
             ustawBadge(el, 'rozwiązane', 'bg-success');
-            mit.style.display = '';
+            wyj.style.display = '';
             cwe.style.display = '';
             rozwiazane++;
         } else {
-            mit.style.display = 'none';
+            wyj.style.display = 'none';
             cwe.style.display = 'none';
             if (dane.dziala) {
                 ustawBadge(el, 'nierozwiązane', 'bg-secondary');

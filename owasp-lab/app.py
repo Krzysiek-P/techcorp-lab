@@ -82,7 +82,9 @@ def logowanie():
 
         if uzytkownik and check_password_hash(uzytkownik['haslo'], haslo_formularz):
             session['uzytkownik_id'] = uzytkownik['id']
-            return redirect(url_for('glowna'))
+            odpowiedz = redirect(url_for('glowna'))
+            odpowiedz.set_cookie('panel_it_2fa', '0')
+            return odpowiedz
         else:
             blad = 'Niepoprawny login lub hasło.'
 
@@ -134,20 +136,6 @@ def aktualizuj_profil():
         oznacz_zadanie('A01')
 
     return jsonify({'status': 'sukces', 'wiadomosc': 'Profil zaktualizowany pomyślnie'})
-
-
-@app.route('/panel-admina')
-def panel_admina():
-    uzytkownik = pobierz_sesje_uzytkownika()
-    if not uzytkownik:
-        return redirect(url_for('logowanie'))
-    if uzytkownik['rola'] != 'administrator':
-        return render_template('panel_admina.html', uzytkownik=uzytkownik, odmowa=True, uzytkownicy=None)
-
-    db = polacz_baze()
-    uzytkownicy = db.execute("SELECT login, email, rola, opis FROM uzytkownicy ORDER BY id").fetchall()
-    db.close()
-    return render_template('panel_admina.html', uzytkownik=uzytkownik, odmowa=False, uzytkownicy=uzytkownicy)
 
 
 @app.route('/api/kup/<int:id_produktu>', methods=['POST'])
