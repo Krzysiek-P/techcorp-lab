@@ -1,0 +1,98 @@
+[
+  {
+    "kod": "A01",
+    "nazwa": "Broken Access Control",
+    "cwe": [
+      "CWE-862",
+      "CWE-915"
+    ],
+    "cel": "Zdobądź uprawnienia administratora, zaczynając od konta zwykłego pracownika. Zwróć uwagę, jak formularz profilu zapisuje dane.",
+    "podpowiedzi": [
+      "Profil zapisujesz żądaniem PUT /api/profil - podejrzyj w DevTools → Network, co dokładnie wysyła formularz.",
+      "Serwer aktualizuje wszystkie pola z JSON-a pasujące do kolumn tabeli użytkownika, nie tylko e-mail i opis.",
+      "Dołóż do wysyłanego JSON-a pole \"rola\": \"administrator\", wyślij ponownie i odśwież profil - Twoja rola zmieni się na administrator, a Panel IT przestanie być zablokowany."
+    ],
+    "mit_lokalizacja": "Formularz profilu pozwala zmienić e-mail i opis, ale serwer przyjmuje i zapisuje wszystkie przesłane pola - w tym rolę użytkownika. Dzięki temu zwykły pracownik może sam nadać sobie uprawnienia administratora.",
+    "mit_naprawa": "Serwer powinien zapisywać tylko te pola, które użytkownik ma prawo zmieniać (e-mail, opis), a resztę ignorować. O przyznaniu roli czy uprawnień nigdy nie mogą decydować dane przysłane z przeglądarki.",
+    "teoria": "Broken Access Control to brak egzekwowania tego, do czego użytkownik ma prawo. W wariancie mass assignment serwer zapisuje na obiekcie wszystkie pola przysłane przez klienta, także te, których użytkownik nie powinien kontrolować, jak rola czy uprawnienia. Rozpoznasz tę klasę tam, gdzie aktualizacja danych przyjmuje cały obiekt i zapisuje wszystko, co pasuje do modelu, zamiast wyłącznie pól z formularza; warto sprawdzić, czy dołożenie nieoczekiwanego pola zostaje zapisane. Skutek bywa poważny, bo zwykły użytkownik potrafi sam nadać sobie konto administratora.",
+    "kod_podatny": "@app.route('/api/profil', methods=['PUT'])\ndef aktualizuj_profil():\n    uzytkownik = pobierz_sesje_uzytkownika()\n    if not uzytkownik:\n        return jsonify({'status': 'blad'}), 401\n\n    dane = request.get_json() or {}\n    kolumny = {k['name'] for k in db.execute(\"PRAGMA table_info(uzytkownicy)\")}\n    # zapisuje KAZDE przeslane pole pasujace do kolumny - takze 'rola'\n    zmiany = {k: v for k, v in dane.items() if k in kolumny}\n    przypisania = ', '.join(f\"{k} = ?\" for k in zmiany)\n    db.execute(f\"UPDATE uzytkownicy SET {przypisania} WHERE id = ?\",\n               (*zmiany.values(), uzytkownik['id']))\n    db.commit()\n    return jsonify({'status': 'ok'})",
+    "kod_zalatany": "@app.route('/api/profil', methods=['PUT'])\ndef aktualizuj_profil():\n    uzytkownik = pobierz_sesje_uzytkownika()\n    if not uzytkownik:\n        return jsonify({'status': 'blad'}), 401\n\n    dane = request.get_json() or {}\n    # tylko pola, ktore uzytkownik ma prawo zmieniac\n    dozwolone = {'email', 'opis'}\n    zmiany = {k: v for k, v in dane.items() if k in dozwolone}\n    przypisania = ', '.join(f\"{k} = ?\" for k in zmiany)\n    db.execute(f\"UPDATE uzytkownicy SET {przypisania} WHERE id = ?\",\n               (*zmiany.values(), uzytkownik['id']))\n    db.commit()\n    return jsonify({'status': 'ok'})",
+    "owasp_url": "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/"
+  },
+  {
+    "kod": "A02",
+    "nazwa": "Security Misconfiguration",
+    "cwe": [
+      "CWE-489"
+    ],
+    "cel": "Pobierz poufny raport finansowy z „Portalu API”, choć token wygenerowany przez aplikację nie daje do niego dostępu.",
+    "podpowiedzi": [
+      "Wygeneruj token w Portalu API i zdekoduj go (np. jwt.io) - zobacz pole \"dostep_raporty\": false.",
+      "Aby podpisać własny token z innym polem, potrzebujesz sekretu. Sprawdź plik robots.txt.",
+      "/api/diagnostyka ujawnia sekret JWT. Podpisz nim token z \"dostep_raporty\": true i wyślij do /api/raporty."
+    ],
+    "mit_lokalizacja": "W aplikacji pozostał techniczny adres diagnostyczny, który w odpowiedzi ujawnia tajny klucz do podpisywania tokenów. Znając ten klucz, można wystawić sobie token z dowolnymi uprawnieniami.",
+    "mit_naprawa": "Funkcje diagnostyczne i tryb debugowania należy wyłączać poza środowiskiem deweloperskim, a tajnych kluczy nigdy nie pokazywać w odpowiedziach aplikacji. Sekrety trzyma się w konfiguracji serwera, z dala od użytkownika.",
+    "teoria": "Security Misconfiguration to podatności wynikające nie z błędu w logice, lecz z niewłaściwej konfiguracji: pozostawionych funkcji diagnostycznych, trybu debugowania czy ustawień domyślnych. Tutaj w aplikacji został endpoint diagnostyczny, który ujawnia sekret służący do podpisywania tokenów. Rozpoznasz tę klasę po dostępnych ścieżkach typu /debug lub /diagnostyka, wpisach w pliku robots.txt oraz odpowiedziach zdradzających konfigurację lub klucze. Skutek: znając sekret, atakujący sam podpisuje token z dowolnymi uprawnieniami.",
+    "kod_podatny": "@app.route('/api/diagnostyka')\ndef diagnostyka():\n    return jsonify({\n        'status': 'ok',\n        'srodowisko': SRODOWISKO,\n        'konfiguracja': {\n            'jwt_algorytm': 'HS256',\n            'jwt_sekret': KLUCZ_JWT      # sekret do podpisywania tokenow wycieka w odpowiedzi\n        }\n    })",
+    "kod_zalatany": "@app.route('/api/diagnostyka')\ndef diagnostyka():\n    if SRODOWISKO != 'development':\n        abort(404)                   # brak endpointu poza srodowiskiem deweloperskim\n    return jsonify({\n        'status': 'ok',\n        'srodowisko': SRODOWISKO     # zadnych sekretow w odpowiedzi\n    })",
+    "owasp_url": "https://top10.owasp.org/2025/A02_2025-Security_Misconfiguration/"
+  },
+  {
+    "kod": "A05",
+    "nazwa": "Injection",
+    "cwe": [
+      "CWE-78"
+    ],
+    "cel": "Ustal, z uprawnieniami jakiego użytkownika systemu działa aplikacja, korzystając z konsoli diagnostycznej w Panelu IT.",
+    "podpowiedzi": [
+      "Konsola uruchamia polecenie ping do podanego hosta. Filtr blokuje tylko znak ; oraz spację.",
+      "Użyj operatora powłoki bez spacji (np. |), aby dopisać własne polecenie do ping.",
+      "Wpisz 127.0.0.1|id - w wyniku pojawi się uid=... potwierdzające wykonanie dowolnego polecenia."
+    ],
+    "mit_lokalizacja": "Konsola diagnostyczna wstawia wpisany adres hosta wprost do polecenia systemowego. Odpowiednio spreparowany wpis pozwala dołączyć i wykonać na serwerze własne polecenie.",
+    "mit_naprawa": "Dane od użytkownika nie powinny trafiać bezpośrednio do poleceń systemowych. Adres trzeba ściśle sprawdzić (czy to poprawny adres IP), a polecenie uruchamiać tak, by jego argumenty nie mogły zostać potraktowane jako osobne komendy. Samo blokowanie wybranych znaków nie wystarcza.",
+    "teoria": "Injection powstaje, gdy dane od użytkownika trafiają do interpretera (powłoki systemowej, bazy danych, silnika szablonów) jako część polecenia, a nie jako czysty argument. Tutaj adres hosta jest wklejany wprost do polecenia powłoki, a filtr blokuje jedynie wybrane znaki. Rozpoznasz tę klasę tam, gdzie wejście użytkownika buduje polecenie systemowe, zwłaszcza przy niepełnym filtrowaniu znaków specjalnych. Skutek: możliwość wykonania dowolnego polecenia na serwerze.",
+    "kod_podatny": "adres_ip = request.form.get('adres_ip', '').strip()\n# filtr blokuje tylko ';' i spacje - to nie wystarcza\nif any(znak in adres_ip for znak in [';', ' ']):\n    return 'Niedozwolony znak'\n# wejscie wklejone wprost do polecenia powloki\nwynik = subprocess.check_output(f\"ping -c 1 {adres_ip}\", shell=True, text=True)",
+    "kod_zalatany": "import ipaddress\n\nadres_ip = request.form.get('adres_ip', '').strip()\ntry:\n    ipaddress.ip_address(adres_ip)           # akceptuje wylacznie poprawny adres IP\nexcept ValueError:\n    return 'Niepoprawny adres IP'\n# argumenty jako lista, bez powloki - wejscie nie moze stac sie czescia polecenia\nwynik = subprocess.check_output([\"ping\", \"-c\", \"1\", adres_ip], text=True)",
+    "owasp_url": "https://top10.owasp.org/2025/A05_2025-Injection/"
+  },
+  {
+    "kod": "A07",
+    "nazwa": "Authentication Failures",
+    "cwe": [
+      "CWE-302"
+    ],
+    "cel": "Dostań się do konsoli Panelu IT, mimo że nie masz aplikacji generującej kody 2FA.",
+    "podpowiedzi": [
+      "Panel IT wymaga kodu 2FA. Po wejściu zajrzyj do ciasteczek (DevTools → Application → Cookies).",
+      "Jest tam ciasteczko panel_it_2fa z wartością 0 - to znacznik stanu weryfikacji po stronie przeglądarki.",
+      "Zmień wartość z 0 na 1 i odśwież stronę - serwer ufa ciasteczku zamiast stanowi sesji."
+    ],
+    "mit_lokalizacja": "O tym, czy użytkownik przeszedł weryfikację dwuetapową, decyduje zwykłe ciasteczko w przeglądarce. Użytkownik może je sam zmienić i „udać”, że podał kod, choć tego nie zrobił.",
+    "mit_naprawa": "Informację o przejściu 2FA serwer musi przechowywać u siebie (w sesji), a nie w danych, które użytkownik może dowolnie edytować. Przeglądarka nie może sama potwierdzać, że uwierzytelnienie się powiodło.",
+    "teoria": "Authentication Failures to błędy w potwierdzaniu tożsamości i stanu uwierzytelnienia. Tutaj serwer uznaje przejście drugiego składnika (2FA) na podstawie wartości trzymanej po stronie klienta. Rozpoznasz tę klasę, gdy stan uwierzytelnienia, na przykład „czy użytkownik przeszedł 2FA\", jest przechowywany w ciasteczku lub parametrze zamiast w sesji po stronie serwera. Skutek: zmiana tej wartości w przeglądarce omija weryfikację.",
+    "kod_podatny": "@app.route('/panel-it')\ndef panel_it():\n    uzytkownik = pobierz_sesje_uzytkownika()\n    if uzytkownik['rola'] != 'administrator':\n        return odmowa()\n    # o przejsciu 2FA decyduje ciasteczko, ktore klient moze sam zmienic\n    if request.cookies.get('panel_it_2fa') != '1':\n        return pokaz_ekran_2fa()\n    return konsola_it()",
+    "kod_zalatany": "@app.route('/panel-it')\ndef panel_it():\n    uzytkownik = pobierz_sesje_uzytkownika()\n    if uzytkownik['rola'] != 'administrator':\n        return odmowa()\n    # stan 2FA trzymany w sesji po stronie serwera - klient go nie kontroluje\n    if not session.get('it_otp_potwierdzony'):\n        return pokaz_ekran_2fa()\n    return konsola_it()",
+    "owasp_url": "https://top10.owasp.org/2025/A07_2025-Authentication_Failures/"
+  },
+  {
+    "kod": "A10",
+    "nazwa": "Mishandling of Exceptional Conditions",
+    "cwe": [
+      "CWE-460"
+    ],
+    "cel": "Kup „Bilet na konferencję IT” (500 PLN), mając na starcie jedynie 100 PLN na koncie.",
+    "podpowiedzi": [
+      "Kup tani produkt, a potem w „Moje zamówienia” anuluj je - środki wracają. Podejrzyj w Network żądanie POST /api/anuluj.",
+      "Anulowanie dopisuje środki w pętli, a status zmienia dopiero po pętli. Dołóż do listy nieistniejące id jako „truciznę”.",
+      "Wyślij {\"zamowienia\":[prawdziwe_id, ..., 999999]} - środki wrócą, ale status zostanie „zrealizowane”, więc można powtarzać aż do 500 PLN."
+    ],
+    "mit_lokalizacja": "Przy zbiorczym anulowaniu zamówień aplikacja najpierw zwraca środki, a dopiero potem oznacza zamówienia jako anulowane. Jeśli po drodze wystąpi błąd, zwrot zostaje zapisany, ale zamówienie nadal wygląda na aktywne - można je anulować ponownie i mnożyć pieniądze.",
+    "mit_naprawa": "Taka operacja powinna być niepodzielna: albo wykona się w całości, albo zostanie cofnięta. Gdy w trakcie pojawi się błąd, wszystkie dotychczasowe zmiany (w tym zwrot środków) trzeba wycofać, zamiast zapisywać stan połowiczny.",
+    "teoria": "Mishandling of Exceptional Conditions to niewłaściwa obsługa sytuacji wyjątkowych, gdy błąd w połowie operacji zostawia system w niespójnym stanie. Tutaj zbiorcze anulowanie najpierw zwraca środki, status zmienia dopiero po pętli, a wynik jest zatwierdzany mimo wyjątku. Rozpoznasz tę klasę tam, gdzie operacja wieloetapowa nie jest atomowa, a częściowy błąd nie jest wycofywany. Skutek: operację można powtarzać, mnożąc środki.",
+    "kod_podatny": "try:\n    for i in lista:\n        z = db.execute(\"SELECT * FROM zamowienia WHERE id=? AND status='zrealizowane'\", (i,)).fetchone()\n        db.execute(\"UPDATE uzytkownicy SET saldo = saldo + ?\", (z['kwota'],))   # najpierw zwrot srodkow\n        anulowane.append(z['id'])\n    for i in anulowane:\n        db.execute(\"UPDATE zamowienia SET status='anulowane' WHERE id=?\", (i,))  # status dopiero po petli\nexcept Exception:\n    pass\nfinally:\n    db.commit()     # zatwierdza stan czesciowy nawet po bledzie",
+    "kod_zalatany": "try:\n    for i in lista:\n        z = db.execute(\"SELECT * FROM zamowienia WHERE id=? AND status='zrealizowane'\", (i,)).fetchone()\n        db.execute(\"UPDATE uzytkownicy SET saldo = saldo + ?\", (z['kwota'],))\n        db.execute(\"UPDATE zamowienia SET status='anulowane' WHERE id=?\", (z['id'],))  # zwrot i status razem\n    db.commit()         # zatwierdz tylko po pelnym sukcesie\nexcept Exception:\n    db.rollback()       # blad -> wycofaj wszystko",
+    "owasp_url": "https://top10.owasp.org/2025/A10_2025-Mishandling_of_Exceptional_Conditions/"
+  }
+]
