@@ -12,6 +12,16 @@ OBRAZ = 'owasp-lab'
 KONTENER = 'owasp-lab-zadanie'
 PORT_ZADANIA = 5000
 URL_ZADANIA = f'http://localhost:{PORT_ZADANIA}'
+OPCJE_URUCHOMIENIA = [
+    '-p', f'127.0.0.1:{PORT_ZADANIA}:5000',
+    '--read-only',
+    '--tmpfs', '/dane:mode=1777',
+    '--tmpfs', '/tmp:mode=1777',
+    '--security-opt', 'no-new-privileges',
+    '--cap-drop', 'ALL',
+    '--sysctl', 'net.ipv4.ping_group_range=0 2147483647',
+    '--memory', '256m', '--cpus', '1', '--pids-limit', '256',
+]
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zadania.json'), encoding='utf-8') as plik_zadan:
     ZADANIA = json.load(plik_zadan)
@@ -81,7 +91,7 @@ def uruchom():
         docker('build', '-t', OBRAZ, KATALOG_ZADANIA)
     if not czy_dziala():
         docker('rm', '-f', KONTENER)
-        docker('run', '-d', '--name', KONTENER, '-p', f'127.0.0.1:{PORT_ZADANIA}:5000', OBRAZ)
+        docker('run', '-d', '--name', KONTENER, *OPCJE_URUCHOMIENIA, OBRAZ)
     return redirect(url_for('panel'))
 
 
@@ -90,7 +100,7 @@ def reset():
     if not docker_dostepny():
         return redirect(url_for('panel'))
     docker('rm', '-f', KONTENER)
-    docker('run', '-d', '--name', KONTENER, '-p', f'127.0.0.1:{PORT_ZADANIA}:5000', OBRAZ)
+    docker('run', '-d', '--name', KONTENER, *OPCJE_URUCHOMIENIA, OBRAZ)
     return redirect(url_for('panel'))
 
 
