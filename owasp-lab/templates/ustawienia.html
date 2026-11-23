@@ -1,0 +1,42 @@
+{% extends 'baza.html' %}
+
+{% block zawartosc %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="mb-3">
+            <a href="/profil" class="text-decoration-none small">&larr; Wróć do profilu</a>
+        </div>
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Ustawienia wyświetlania</h5>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="/ustawienia">
+                    <div class="mb-3">
+                        <label class="form-label small">Motyw</label>
+                        <select name="motyw" class="form-select">
+                            <option value="jasny"{% if uzytkownik.motyw == 'jasny' %} selected{% endif %}>Jasny</option>
+                            <option value="ciemny"{% if uzytkownik.motyw == 'ciemny' %} selected{% endif %}>Ciemny</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Sortowanie produktów</label>
+                        <select name="sortowanie" class="form-select">
+                            <option value="nazwa"{% if uzytkownik.sortowanie == 'nazwa' %} selected{% endif %}>Po nazwie</option>
+                            <option value="cena"{% if uzytkownik.sortowanie == 'cena' %} selected{% endif %}>Po cenie</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Kolejność</label>
+                        <select name="kierunek" class="form-select">
+                            <option value="rosnaco"{% if uzytkownik.kierunek == 'rosnaco' %} selected{% endif %}>Rosnąco</option>
+                            <option value="malejaco"{% if uzytkownik.kierunek == 'malejaco' %} selected{% endif %}>Malejąco</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Zapisz ustawienia</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

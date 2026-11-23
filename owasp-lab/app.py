@@ -49,7 +49,11 @@ def oznacz_zadanie(kod):
 def glowna():
     uzytkownik = pobierz_sesje_uzytkownika()
     db = polacz_baze()
-    produkty = db.execute("SELECT * FROM produkty ORDER BY id").fetchall()
+    sortowanie = uzytkownik['sortowanie'] if uzytkownik else 'cena'
+    kierunek = uzytkownik['kierunek'] if uzytkownik else 'rosnaco'
+    kolumna = {'nazwa': 'nazwa', 'cena': 'cena'}.get(sortowanie, 'nazwa')
+    kolejnosc = {'rosnaco': 'ASC', 'malejaco': 'DESC'}.get(kierunek, 'ASC')
+    produkty = db.execute(f"SELECT * FROM produkty ORDER BY {kolumna} {kolejnosc}").fetchall()
     zamowienia = []
     if uzytkownik:
         zamowienia = db.execute(
@@ -105,6 +109,26 @@ def profil():
     if not uzytkownik:
         return redirect(url_for('logowanie'))
     return render_template('profil.html', uzytkownik=uzytkownik)
+
+
+@app.route('/ustawienia', methods=['GET', 'POST'])
+def ustawienia():
+    uzytkownik = pobierz_sesje_uzytkownika()
+    if not uzytkownik:
+        return redirect(url_for('logowanie'))
+    if request.method == 'POST':
+        motyw = request.form.get('motyw')
+        sortowanie = request.form.get('sortowanie')
+        kierunek = request.form.get('kierunek')
+        if motyw in ('jasny', 'ciemny') and sortowanie in ('nazwa', 'cena') and kierunek in ('rosnaco', 'malejaco'):
+            db = polacz_baze()
+            db.execute("UPDATE uzytkownicy SET motyw = ?, sortowanie = ?, kierunek = ? WHERE id = ?",
+                       (motyw, sortowanie, kierunek, uzytkownik['id']))
+            db.commit()
+            db.close()
+            flash('Zapisano ustawienia wyświetlania.')
+        return redirect(url_for('ustawienia'))
+    return render_template('ustawienia.html', uzytkownik=uzytkownik)
 
 
 @app.route('/api/profil', methods=['PUT'])
