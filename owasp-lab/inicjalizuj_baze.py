@@ -3,7 +3,7 @@ from werkzeug.security import generate_password_hash
 
 
 def stworz_baze():
-    db = sqlite3.connect('baza.db')
+    db = sqlite3.connect('/dane/baza.db')
     kursor = db.cursor()
 
     for tabela in ['uzytkownicy', 'produkty', 'zamowienia', 'proby_2fa', 'postep_zadan']:

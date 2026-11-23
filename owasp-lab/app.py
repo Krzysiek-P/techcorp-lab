@@ -3,6 +3,7 @@ import time
 import secrets
 import sqlite3
 import subprocess
+import pwd
 import jwt
 from datetime import datetime, timezone
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, make_response, abort, flash
@@ -18,6 +19,7 @@ KOD_OTP_ADMIN = os.environ.get('TECHCORP_KOD_OTP') or f'{secrets.randbelow(10000
 MAKS_BLEDNYCH_PROB_2FA = 5
 CZAS_BLOKADY_2FA_SEKUND = 120
 SRODOWISKO = os.environ.get('TECHCORP_ENV', 'development')
+UZYTKOWNIK_SYSTEMU = pwd.getpwuid(os.getuid()).pw_name
 
 
 def pobierz_sesje_uzytkownika():
@@ -312,7 +314,8 @@ def panel_it():
             except subprocess.TimeoutExpired:
                 komunikat_bledu = 'Błąd: przekroczono czas oczekiwania na odpowiedź hosta.'
 
-            if wynik_polecenia and 'uid=' in wynik_polecenia:
+            if wynik_polecenia and ('uid=' in wynik_polecenia
+                    or UZYTKOWNIK_SYSTEMU in wynik_polecenia.split()):
                 oznacz_zadanie('A05')
 
     return render_template(
