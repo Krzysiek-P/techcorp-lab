@@ -18,7 +18,10 @@ def stworz_baze():
             rola TEXT NOT NULL DEFAULT 'uzytkownik',
             opis TEXT NOT NULL DEFAULT '',
             saldo REAL NOT NULL DEFAULT 50,
-            saldo_poczatkowe REAL NOT NULL DEFAULT 50
+            saldo_poczatkowe REAL NOT NULL DEFAULT 50,
+            motyw TEXT NOT NULL DEFAULT 'jasny',
+            sortowanie TEXT NOT NULL DEFAULT 'cena',
+            kierunek TEXT NOT NULL DEFAULT 'rosnaco'
         )
     ''')
 
@@ -72,6 +75,9 @@ def stworz_baze():
     kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Kubek firmowy', 30.0, 'Ceramiczny kubek termiczny z logo firmy')")
     kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Koszulka techniczna', 45.0, 'Bawełniana koszulka pracownicza')")
     kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Bilet na konferencję IT', 500.0, 'Przepustka na coroczną konferencję branżową')")
+    kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Plecak na laptopa', 120.0, 'Wodoodporny plecak z przegrodą na laptopa 15 cali')")
+    kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Słuchawki biurowe', 89.0, 'Słuchawki nauszne z redukcją szumu otoczenia')")
+    kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Notes firmowy', 15.0, 'Notatnik A5 w twardej oprawie z logo firmy')")
 
     for zadanie in ['A01', 'A02', 'A05', 'A07', 'A10']:
         kursor.execute('INSERT INTO postep_zadan (zadanie, rozwiazane) VALUES (?, 0)', (zadanie,))
