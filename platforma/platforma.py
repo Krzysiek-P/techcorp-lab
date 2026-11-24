@@ -73,6 +73,10 @@ def wyjasnienie(kod):
     zadanie = next((z for z in ZADANIA if z['kod'] == kod), None)
     if not zadanie:
         abort(404)
+    stan = pobierz_stan()
+    rozwiazane = stan and any(z['zadanie'] == kod and z['rozwiazane'] for z in stan.get('zadania', []))
+    if not rozwiazane:
+        return redirect(url_for('panel'))
     return render_template('wyjasnienie.html', zadanie=zadanie)
 
 
