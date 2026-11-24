@@ -35,6 +35,20 @@
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm">Zapisz ustawienia</button>
                 </form>
+                <hr>
+                <h6 class="mb-2">Kopia zapasowa ustawień</h6>
+                <p class="text-muted small">Zapisz swoje ustawienia do pliku albo wczytaj je z pliku.</p>
+                <a href="/ustawienia/eksport" class="btn btn-outline-secondary btn-sm mb-3">Eksportuj do pliku</a>
+                <form method="POST" action="/ustawienia/import" enctype="multipart/form-data">
+                    <label class="form-label small">Wczytaj plik ustawień (.yaml)</label>
+                    <div class="input-group">
+                        <input type="file" name="plik" class="form-control" accept=".yaml,.yml">
+                        <button type="submit" class="btn btn-outline-primary">Importuj</button>
+                    </div>
+                </form>
+                {% if zaimportowane is defined and zaimportowane is not none %}
+                <div class="alert alert-info small mt-3 mb-0">Zaimportowano: {{ zaimportowane }}</div>
+                {% endif %}
             </div>
         </div>
     </div>
