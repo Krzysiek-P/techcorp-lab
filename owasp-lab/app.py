@@ -1,10 +1,12 @@
 import os
 import time
 import secrets
+import hmac
 import sqlite3
 import subprocess
 import pwd
 import jwt
+import yaml
 from datetime import datetime, timezone
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, make_response, abort, flash
 from werkzeug.security import check_password_hash
@@ -20,6 +22,9 @@ MAKS_BLEDNYCH_PROB_2FA = 5
 CZAS_BLOKADY_2FA_SEKUND = 120
 SRODOWISKO = os.environ.get('TECHCORP_ENV', 'development')
 UZYTKOWNIK_SYSTEMU = pwd.getpwuid(os.getuid()).pw_name
+KLUCZ_SERWISOWY = os.environ.get('TECHCORP_KLUCZ_SERWISOWY') or secrets.token_hex(16)
+with open('/dane/klucz_serwisowy', 'w') as plik_klucza:
+    plik_klucza.write(KLUCZ_SERWISOWY)
 
 
 def pobierz_sesje_uzytkownika():
@@ -129,6 +134,58 @@ def ustawienia():
             flash('Zapisano ustawienia wyświetlania.')
         return redirect(url_for('ustawienia'))
     return render_template('ustawienia.html', uzytkownik=uzytkownik)
+
+
+@app.route('/ustawienia/eksport')
+def ustawienia_eksport():
+    uzytkownik = pobierz_sesje_uzytkownika()
+    if not uzytkownik:
+        return redirect(url_for('logowanie'))
+    dane = {
+        'motyw': uzytkownik['motyw'],
+        'sortowanie': uzytkownik['sortowanie'],
+        'kierunek': uzytkownik['kierunek'],
+    }
+    odpowiedz = make_response(yaml.safe_dump(dane, allow_unicode=True, sort_keys=False))
+    odpowiedz.headers['Content-Type'] = 'text/yaml; charset=utf-8'
+    odpowiedz.headers['Content-Disposition'] = 'attachment; filename=ustawienia.yaml'
+    return odpowiedz
+
+
+@app.route('/ustawienia/import', methods=['POST'])
+def ustawienia_import():
+    uzytkownik = pobierz_sesje_uzytkownika()
+    if not uzytkownik:
+        return redirect(url_for('logowanie'))
+    zaimportowane = None
+    plik = request.files.get('plik')
+    if plik:
+        try:
+            dane = yaml.load(plik.read(), Loader=yaml.Loader)
+        except Exception:
+            dane = None
+        zaimportowane = dane
+        if isinstance(dane, dict) and dane.get('motyw') in ('jasny', 'ciemny') \
+                and dane.get('sortowanie') in ('nazwa', 'cena') and dane.get('kierunek') in ('rosnaco', 'malejaco'):
+            db = polacz_baze()
+            db.execute("UPDATE uzytkownicy SET motyw = ?, sortowanie = ?, kierunek = ? WHERE id = ?",
+                       (dane['motyw'], dane['sortowanie'], dane['kierunek'], uzytkownik['id']))
+            db.commit()
+            db.close()
+            uzytkownik = pobierz_sesje_uzytkownika()
+            flash('Zaimportowano ustawienia wyświetlania.')
+    return render_template('ustawienia.html', uzytkownik=uzytkownik, zaimportowane=zaimportowane)
+
+
+@app.route('/api/eksport')
+def api_eksport():
+    if not hmac.compare_digest(request.headers.get('X-Klucz-Serwisowy', ''), KLUCZ_SERWISOWY):
+        abort(403)
+    db = polacz_baze()
+    konta = db.execute("SELECT login, email, rola, haslo, saldo FROM uzytkownicy ORDER BY id").fetchall()
+    db.close()
+    oznacz_zadanie('A08')
+    return jsonify({'konta': [dict(k) for k in konta]})
 
 
 @app.route('/api/profil', methods=['PUT'])

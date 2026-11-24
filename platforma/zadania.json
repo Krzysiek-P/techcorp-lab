@@ -77,6 +77,25 @@
     "owasp_url": "https://top10.owasp.org/2025/A07_2025-Authentication_Failures/"
   },
   {
+    "kod": "A08",
+    "nazwa": "Software or Data Integrity Failures",
+    "cwe": [
+      "CWE-502"
+    ],
+    "cel": "Wykorzystaj import/eksport ustawień w zakładce Ustawienia, aby doprowadzić do wycieku bazy kont użytkowników TechCorp przez wewnętrzny eksport, do którego klucz jest przechowywany tylko na serwerze.",
+    "podpowiedzi": [
+      "Import ustawień wczytuje plik YAML po stronie serwera i pokazuje, co odczytał. Pełny loader YAML potrafi jednak tworzyć obiekty Pythona i wykonać przy tym kod - a nie tylko czytać dane.",
+      "Spraw, by wartość pola w pliku była wynikiem odczytu klucza serwisowego z serwera - wtedy zobaczysz go w potwierdzeniu importu. Klucz leży w /dane/klucz_serwisowy, np.: motyw: !!python/object/apply:subprocess.check_output [[cat, /dane/klucz_serwisowy]]",
+      "Wywołaj /api/eksport z nagłówkiem X-Klucz-Serwisowy równym wykradzionemu kluczowi - w odpowiedzi dostaniesz całą bazę kont."
+    ],
+    "mit_lokalizacja": "Import ustawień wczytuje plik YAML pełnym loaderem, który potrafi odtwarzać dowolne obiekty Pythona. Dzięki temu spreparowany plik wykonuje na serwerze kod, co pozwala odczytać wewnętrzny klucz serwisowy i sięgnąć po pełną bazę kont.",
+    "mit_naprawa": "Danych od użytkownika nie wolno deserializować formatem zdolnym tworzyć obiekty i wykonywać kod. Do YAML-a używaj yaml.safe_load (SafeLoader), który czyta wyłącznie proste dane, i waliduj zawartość po wczytaniu. Jeśli naprawdę trzeba przenosić obiekty, podpisuj je i weryfikuj podpis przed odczytem.",
+    "teoria": "Software or Data Integrity Failures to zaufanie danym lub kodowi bez weryfikacji ich integralności. Sztandarowym przykładem jest niebezpieczna deserializacja: serwer odtwarza obiekt z danych przysłanych przez użytkownika, zakładając, że są zaufane. Tutaj import ustawień wczytuje plik YAML pełnym loaderem, który potrafi tworzyć dowolne obiekty Pythona i wykonać przy tym kod. Rozpoznasz tę klasę tam, gdzie aplikacja wczytuje serializowane dane (YAML, pickle) z niezaufanego źródła i odtwarza z nich obiekty, a nie tylko proste wartości. Skutek: wykonanie kodu na serwerze, a w konsekwencji kradzież sekretów i danych.",
+    "kod_podatny": "@app.route('/ustawienia/import', methods=['POST'])\ndef ustawienia_import():\n    plik = request.files.get('plik')\n    # pelny loader YAML odtwarza dowolne obiekty Pythona i wykonuje kod\n    dane = yaml.load(plik.read(), Loader=yaml.Loader)   # CWE-502\n    zaimportowane = dane\n    if isinstance(dane, dict) and poprawne(dane):\n        zapisz_ustawienia(dane)\n    return render_template('ustawienia.html', zaimportowane=zaimportowane)",
+    "kod_zalatany": "@app.route('/ustawienia/import', methods=['POST'])\ndef ustawienia_import():\n    plik = request.files.get('plik')\n    # safe_load czyta wylacznie proste dane - zadnych obiektow ani kodu\n    dane = yaml.safe_load(plik.read())\n    if isinstance(dane, dict) and poprawne(dane):\n        zapisz_ustawienia(dane)\n    return redirect(url_for('ustawienia'))",
+    "owasp_url": "https://top10.owasp.org/2025/A08_2025-Software_or_Data_Integrity_Failures/"
+  },
+  {
     "kod": "A10",
     "nazwa": "Mishandling of Exceptional Conditions",
     "cwe": [

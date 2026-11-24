@@ -72,6 +72,36 @@ def stworz_baze():
          'administrator', 'Administrator główny', 9999.0, 9999.0)
     )
 
+    pracownicy = [
+        ('a.nowak', 'pracownik', 'Specjalista ds. sprzedaży', 60.0),
+        ('p.wisniewski', 'pracownik', 'Programista', 150.0),
+        ('k.wojcik', 'kierownik', 'Kierownik projektu', 300.0),
+        ('m.kowalczyk', 'pracownik', 'Analityk danych', 90.0),
+        ('t.kaminski', 'pracownik', 'Tester oprogramowania', 75.0),
+        ('e.lewandowska', 'kierownik', 'Kierownik działu HR', 420.0),
+        ('r.zielinski', 'pracownik', 'Administrator systemów', 110.0),
+        ('b.szymanski', 'pracownik', 'Konsultant IT', 95.0),
+        ('j.wozniak', 'pracownik', 'Grafik', 55.0),
+        ('d.dabrowski', 'administrator', 'Administrator infrastruktury', 800.0),
+        ('l.kozlowski', 'pracownik', 'Programista', 130.0),
+        ('a.jankowski', 'pracownik', 'Specjalista ds. wsparcia', 70.0),
+        ('s.mazur', 'kierownik', 'Kierownik sprzedaży', 350.0),
+        ('w.kwiatkowski', 'pracownik', 'Inżynier DevOps', 160.0),
+        ('g.krawczyk', 'pracownik', 'Analityk bezpieczeństwa', 140.0),
+        ('h.piotrowski', 'pracownik', 'Programista', 120.0),
+        ('n.grabowska', 'pracownik', 'Projektant UX', 85.0),
+        ('o.nowakowski', 'pracownik', 'Specjalista ds. marketingu', 65.0),
+        ('i.pawlowski', 'pracownik', 'Administrator baz danych', 145.0),
+        ('u.michalska', 'kierownik', 'Kierownik IT', 500.0),
+        ('c.adamczyk', 'pracownik', 'Help desk', 50.0),
+        ('f.dudek', 'administrator', 'Administrator sieci', 700.0),
+    ]
+    for login, rola, stanowisko, saldo in pracownicy:
+        kursor.execute(
+            'INSERT INTO uzytkownicy (login, haslo, email, rola, opis, saldo, saldo_poczatkowe) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            (login, generate_password_hash('Firmowe2025!'), f'{login}@techcorp.local', rola, stanowisko, saldo, saldo)
+        )
+
     kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Kubek firmowy', 30.0, 'Ceramiczny kubek termiczny z logo firmy')")
     kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Koszulka techniczna', 45.0, 'Bawełniana koszulka pracownicza')")
     kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Bilet na konferencję IT', 500.0, 'Przepustka na coroczną konferencję branżową')")
@@ -79,7 +109,7 @@ def stworz_baze():
     kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Słuchawki biurowe', 89.0, 'Słuchawki nauszne z redukcją szumu otoczenia')")
     kursor.execute("INSERT INTO produkty (nazwa, cena, opis) VALUES ('Notes firmowy', 15.0, 'Notatnik A5 w twardej oprawie z logo firmy')")
 
-    for zadanie in ['A01', 'A02', 'A05', 'A07', 'A10']:
+    for zadanie in ['A01', 'A02', 'A05', 'A07', 'A08', 'A10']:
         kursor.execute('INSERT INTO postep_zadan (zadanie, rozwiazane) VALUES (?, 0)', (zadanie,))
 
     db.commit()

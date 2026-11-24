@@ -41,6 +41,15 @@
                 <p class="text-muted small mt-3 mb-0">Portal API 2.4.0 &middot; środowisko: {{ srodowisko }}</p>
             </div>
         </div>
+
+        <div class="card shadow-sm border-0 mt-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">Wewnętrzny eksport danych (serwis)</h5>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted small mb-0">Endpoint <code>GET /api/eksport</code> zwraca eksport kont pracowniczych. Dostęp tylko dla procesów wewnętrznych - wymaga nagłówka <code>X-Klucz-Serwisowy</code> z kluczem serwisowym.</p>
+            </div>
+        </div>
     </div>
 </div>
 <script>
