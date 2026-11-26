@@ -8,6 +8,7 @@ import jwt
 from datetime import datetime, timezone
 from flask import Flask, render_template, request, jsonify, redirect, url_for, session, make_response, abort, flash
 from werkzeug.security import check_password_hash
+from werkzeug.serving import WSGIRequestHandler
 from baza import polacz_baze
 
 
@@ -20,6 +21,17 @@ MAKS_BLEDNYCH_PROB_2FA = 5
 CZAS_BLOKADY_2FA_SEKUND = 120
 SRODOWISKO = os.environ.get('TECHCORP_ENV', 'development')
 UZYTKOWNIK_SYSTEMU = pwd.getpwuid(os.getuid()).pw_name
+
+
+WSGIRequestHandler.version_string = lambda self: 'TechCorp'
+
+
+@app.after_request
+def naglowki_bezpieczenstwa(odpowiedz):
+    odpowiedz.headers['X-Content-Type-Options'] = 'nosniff'
+    odpowiedz.headers['X-Frame-Options'] = 'DENY'
+    odpowiedz.headers['Content-Security-Policy'] = "frame-ancestors 'none'"
+    return odpowiedz
 
 
 def pobierz_sesje_uzytkownika():
