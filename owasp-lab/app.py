@@ -14,6 +14,7 @@ from baza import polacz_baze
 
 app = Flask(__name__)
 app.secret_key = os.environ.get('FLASK_SECRET_KEY') or secrets.token_hex(32)
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
 KLUCZ_JWT = os.environ.get('TECHCORP_JWT_SECRET') or secrets.token_hex(32)
 KOD_OTP_ADMIN = os.environ.get('TECHCORP_KOD_OTP') or f'{secrets.randbelow(1000000):06d}'
@@ -101,7 +102,7 @@ def logowanie():
         if uzytkownik and check_password_hash(uzytkownik['haslo'], haslo_formularz):
             session['uzytkownik_id'] = uzytkownik['id']
             odpowiedz = redirect(url_for('glowna'))
-            odpowiedz.set_cookie('panel_it_2fa', '0')
+            odpowiedz.set_cookie('panel_it_2fa', '0', samesite='Lax')
             return odpowiedz
         else:
             blad = 'Niepoprawny login lub hasło.'
@@ -303,7 +304,7 @@ def weryfikacja_2fa_it():
     if poprawny:
         session['it_otp_potwierdzony'] = True
         odpowiedz = redirect(url_for('panel_it'))
-        odpowiedz.set_cookie('panel_it_2fa', '1')
+        odpowiedz.set_cookie('panel_it_2fa', '1', samesite='Lax')
         return odpowiedz
 
     session['blad_2fa'] = blad
@@ -323,7 +324,7 @@ def panel_it():
             'panel_it.html', uzytkownik=uzytkownik, wymaga_otp=True,
             komunikat_bledu=session.pop('blad_2fa', None)
         ))
-        odpowiedz.set_cookie('panel_it_2fa', '0')
+        odpowiedz.set_cookie('panel_it_2fa', '0', samesite='Lax')
         return odpowiedz
 
     bez_weryfikacji = not session.get('it_otp_potwierdzony')
