@@ -30,7 +30,7 @@ WSGIRequestHandler.version_string = lambda self: 'TechCorp'
 def naglowki_bezpieczenstwa(odpowiedz):
     odpowiedz.headers['X-Content-Type-Options'] = 'nosniff'
     odpowiedz.headers['X-Frame-Options'] = 'DENY'
-    odpowiedz.headers['Content-Security-Policy'] = "frame-ancestors 'none'"
+    odpowiedz.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     return odpowiedz
 
 
