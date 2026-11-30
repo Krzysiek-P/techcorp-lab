@@ -7,9 +7,9 @@ from flask import Flask, render_template, redirect, url_for, jsonify, abort
 
 app = Flask(__name__)
 
-KATALOG_ZADANIA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'owasp-lab')
-OBRAZ = 'owasp-lab'
-KONTENER = 'owasp-lab-zadanie'
+KATALOG_ZADANIA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'techcorp')
+OBRAZ = 'techcorp'
+KONTENER = 'techcorp-zadanie'
 PORT_ZADANIA = 5000
 URL_ZADANIA = f'http://localhost:{PORT_ZADANIA}'
 OPCJE_URUCHOMIENIA = [
