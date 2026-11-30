@@ -14,7 +14,7 @@
         {% elif wymaga_otp %}
         <div class="card shadow-sm border-0">
             <div class="card-header bg-dark text-white py-3">
-                <h5 class="mb-0">Wymagana autoryzacja dwuskładnikowa (2FA)</h5>
+                <h5 class="mb-0">Wymagane uwierzytelnianie dwuskładnikowe (2FA)</h5>
             </div>
             <div class="card-body p-4">
                 <p class="text-muted small">Dostęp do konsoli diagnostycznej wymaga podania jednorazowego kodu bezpieczeństwa.</p>
@@ -24,8 +24,8 @@
                 {% endif %}
 
                 <form id="formularzOtp" method="POST" action="/panel-it/weryfikacja-2fa">
-                    <label class="form-label small">Kod autoryzacyjny (OTP)</label>
-                    <div class="d-flex gap-2 mb-3" role="group" aria-label="Sześciocyfrowy kod autoryzacyjny">
+                    <label class="form-label small">Kod jednorazowy (OTP)</label>
+                    <div class="d-flex gap-2 mb-3" role="group" aria-label="Sześciocyfrowy kod jednorazowy">
                         {% for cyfra in range(1, 7) %}
                         <input class="form-control text-center fw-semibold fs-4 otp-cyfra" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Cyfra {{ cyfra }} z 6" autocomplete="{% if loop.first %}one-time-code{% else %}off{% endif %}" style="width: 3.25rem; height: 3.5rem;" required>
                         {% endfor %}
