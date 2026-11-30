@@ -1,4 +1,4 @@
-# owasp-lab - platforma edukacyjna OWASP Top 10:2025
+# techcorp-lab - platforma edukacyjna OWASP Top 10:2025
 
 Środowisko do praktycznej nauki bezpieczeństwa aplikacji internetowych. Użytkownik
 pracuje z realistycznym portalem firmowym TechCorp, który zawiera pięć podatności
@@ -10,7 +10,7 @@ z OWASP Top 10:2025, i uczy się je identyfikować, wykorzystywać oraz mitygowa
 
 Projekt składa się z dwóch części:
 
-- **owasp-lab/** - podatna aplikacja (portal TechCorp), uruchamiana w kontenerze Docker (port 5000).
+- **techcorp/** - podatna aplikacja (portal TechCorp), uruchamiana w kontenerze Docker (port 5000).
 - **platforma/** - launcher sterujący kontenerem i pokazujący postęp rozwiązywania (port 8080).
 
 ## Wymagania
@@ -50,8 +50,8 @@ Nie uruchamiaj launchera przez `sudo`.
 ### 1. Pobranie kodu
 
 ```
-git clone https://github.com/Krzysiek-P/owasp-lab
-cd owasp-lab/platforma
+git clone https://github.com/Krzysiek-P/techcorp-lab
+cd techcorp-lab/platforma
 ```
 
 ### 2. Środowisko wirtualne i zależność launchera
